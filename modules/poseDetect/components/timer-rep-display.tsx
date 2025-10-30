@@ -1,11 +1,12 @@
 import TimerUi from '@/components/timer-rep-ui';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 interface TimerDisplayProps {
   initialTime: number;
   initialReps?: number;
   onCycleComplete?: (newRepCount: number) => void;
+  // isCorrect is no longer required for starting the timer; preserved for compatibility
   isCorrect?: boolean;
 }
 const TimerRepDisplay: React.FC<TimerDisplayProps> = ({
@@ -39,28 +40,15 @@ const startTimer = () => {
     clearTimer();
     timerRef.current = setTimeout(() => setTimeLeft(t => t - 1), 1000);
   };
+  // Start immediately on mount regardless of pose correctness
   useEffect(() => {
-  if (isCorrect) startAnimation();
-}, [isCorrect]);
-  useEffect (() => {
-    if (isCorrect) {
-      if (pausedTime) {
-        const remaining = pausedTime * 1000
-        startAnimation(remaining)
-        setTimeLeft(remaining)
-        startTimer();
-        setPausedTime(null)
-      } else {
-        animationProgress.stopAnimation(value => {
-          const remaining = (1 - value) * initialTime
-          setPausedTime(remaining)
-        })
-      }
-    }
-  })  
+    startAnimation();
+    startTimer();
+    return () => clearTimer();
+  }, []);
 
   useEffect(() => {
-    if (!running || !isCorrect) return;
+    if (!running) return;
 
     if (timeLeft > 0) {
       startTimer();
@@ -72,9 +60,20 @@ const startTimer = () => {
     }
   } , [timeLeft, running]);
   return(
-    <TimerUi timeLeft={timeLeft} reps={repsLeft} progress={animationProgress}></TimerUi>
+    <View style={styles.overlayContainer}>
+      <TimerUi timeLeft={timeLeft} reps={repsLeft} progress={animationProgress} />
+    </View>
   )
 }
 
 export default TimerRepDisplay;
+
+const styles = StyleSheet.create({
+  overlayContainer: {
+    backgroundColor: '#000',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
+});
 

@@ -1,13 +1,16 @@
 import { images } from '@/constants/images';
-import { auth } from "@/firebaseConfig";
+import { auth, db } from "@/firebaseConfig";
 import * as WebBrowser from "expo-web-browser";
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import React, { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 WebBrowser.maybeCompleteAuthSession();
 
 const SignUpCard = () => {
+    const router = useRouter();
     const [secure, setSecure] = useState(true);
 
     const [firstName, setFirstName] = useState("");
@@ -17,28 +20,42 @@ const SignUpCard = () => {
     const [confirmPassword, setConfirmPassword] = useState("");
 
     const handleEmailSignUp = async (email: string, password: string) => {
-      if (password != confirmPassword) {
-        console.log("error")
+      if (password !== confirmPassword) {
+        console.log("Passwords do not match");
+        return;
       }
       try{
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password)
-        console.log("created")
-        return userCredential
-        } catch (error){
-        console.log("fail")
-      };
+        const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        // Optional: set displayName on Auth user
+        try { await updateProfile(user, { displayName: `${firstName} ${lastName}`.trim() }); } catch {}
+        // Persist a user profile document
+        await setDoc(doc(db, 'users', user.uid), {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: user.email ?? email.trim(),
+          createdAt: serverTimestamp(),
+          provider: 'password',
+        }, { merge: true });
+        console.log("Account created");
+        // Navigate to Login after successful sign up
+        router.replace('/(auth)/login');
+      } catch (error){
+        console.log("Sign up failed", error);
+      }
     }
     return(
         <View style={styles.card}>
           <View style={styles.nameEntryContainer}>
             <TextInput style={styles.nameEntry}
             placeholder="First Name"
+            placeholderTextColor="#9CA3AF"
             autoCapitalize="none"
             autoCorrect={false}
             value={firstName}
             onChangeText={setFirstName} />
             <TextInput style={styles.nameEntry}
             placeholder="Last Name"
+            placeholderTextColor="#9CA3AF"
             autoCapitalize="none"
             autoCorrect={false}
             value={lastName}
@@ -46,13 +63,16 @@ const SignUpCard = () => {
           </View>
           <TextInput style={styles.emailEntry}
           placeholder="Email"
+          placeholderTextColor="#9CA3AF"
           autoCapitalize="none"
+          keyboardType="email-address"
           autoCorrect={false}
           value={email}
           onChangeText={setEmail} />
           <View style={styles.passEntryContainer}>
             <TextInput style={styles.passwordEntry} 
             placeholder="Password"
+            placeholderTextColor="#9CA3AF"
             value={password}
             onChangeText={setPassword} 
             secureTextEntry={
@@ -60,6 +80,7 @@ const SignUpCard = () => {
                   ? true
                   : false
             }
+            textContentType="password"
             autoCapitalize="none"
             autoCorrect={false} />
             <TouchableOpacity style={styles.visibleIconWrapper} onPress={() => setSecure(!secure)}>
@@ -76,6 +97,7 @@ const SignUpCard = () => {
           <View style={styles.passEntryContainer}>
             <TextInput style={styles.passwordEntry} 
             placeholder="Confirm Password"
+            placeholderTextColor="#9CA3AF"
             value={confirmPassword}
             onChangeText={setConfirmPassword} 
             secureTextEntry={
@@ -83,6 +105,7 @@ const SignUpCard = () => {
                   ? true
                   : false
             }
+            textContentType="password"
             autoCapitalize="none"
             autoCorrect={false} />
             <TouchableOpacity style={styles.visibleIconWrapper} onPress={() => setSecure(!secure)}>
@@ -96,7 +119,7 @@ const SignUpCard = () => {
               />
             </TouchableOpacity>
           </View>
-          <TouchableOpacity style={styles.signupButton}>
+          <TouchableOpacity style={styles.signupButton} onPress={() => handleEmailSignUp(email, password)}>
             <Text style={styles.signupText}>Sign Up</Text>
           </TouchableOpacity>
           <View style={styles.divider}>
@@ -166,18 +189,16 @@ const styles = StyleSheet.create({
     color: "rgba(100, 100, 100, 1)",
   },
   emailEntry:{
-        flex:1,
         backgroundColor: '#fff',
         borderColor: "#ddd",
         borderRadius: 8,
         borderWidth: 1,
-        paddingVertical: 20,
+        paddingVertical: 14,
         paddingHorizontal: 16,
         marginVertical: 10,
-        marginHorizontal: 0,
+        width: '100%',
         fontSize: 16,
         color:"#000"
-
     },
     passwordEntry:{
         flex:1,

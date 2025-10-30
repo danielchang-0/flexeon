@@ -1,15 +1,18 @@
 import { images } from '@/constants/images';
-import { auth } from "@/firebaseConfig";
+import { auth, db } from "@/firebaseConfig";
 import { makeRedirectUri } from "expo-auth-session";
 import * as Google from "expo-auth-session/providers/google";
+import { useRouter } from 'expo-router';
 import * as WebBrowser from "expo-web-browser";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { GoogleAuthProvider, signInWithCredential, signInWithEmailAndPassword } from "firebase/auth";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 WebBrowser.maybeCompleteAuthSession();
 
 const LoginCard = () => {
+    const router = useRouter();
     const [secure, setSecure] = useState(true);
     const redirectUri = makeRedirectUri({
       scheme: "therapyapp",
@@ -25,10 +28,17 @@ const LoginCard = () => {
 
     const handleEmailLogin = async (email: string, password: string) => {
       try {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
-        console.log("login")
+        const { user } = await signInWithEmailAndPassword(auth, email.trim(), password);
+        await setDoc(
+          doc(db, "users", user.uid),
+          { email: user.email ?? email.trim(), lastLoginAt: serverTimestamp() },
+          { merge: true }
+        );
+        console.log("Login successful");
+        // Navigate to dashboard after successful login
+        router.replace('/dashboard');
       } catch (error){
-        console.log("fail")
+        console.log("Email login failed", error);
       }
     } ;
 
@@ -36,7 +46,27 @@ const LoginCard = () => {
       const result = await promptAsync();
       if (result.type === "success") {
         const { authentication } = result;
-        console.log("Success");
+        const idToken = authentication?.idToken ?? null;
+        const accessToken = authentication?.accessToken ?? null;
+        if (!idToken && !accessToken) {
+          console.log("Google auth missing tokens");
+          return;
+        }
+        const credential = GoogleAuthProvider.credential(idToken ?? undefined, accessToken ?? undefined);
+        const { user } = await signInWithCredential(auth, credential);
+        await setDoc(
+          doc(db, "users", user.uid),
+          {
+            email: user.email ?? undefined,
+            displayName: user.displayName ?? undefined,
+            photoURL: user.photoURL ?? undefined,
+            provider: "google",
+            lastLoginAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+        console.log("Google sign-in successful");
+        router.replace('/dashboard');
       } else {
         console.log("Google login cancelled or failed", result);
       }
@@ -54,13 +84,16 @@ const LoginCard = () => {
           </View>
           <TextInput style={styles.emailEntry}
           placeholder="Email"
+          placeholderTextColor="#9CA3AF"
           autoCapitalize="none"
+          keyboardType="email-address"
           autoCorrect={false}
           value={email}
           onChangeText={setEmail} />
           <View style={styles.passEntryContainer}>
             <TextInput style={styles.passEntry} 
             placeholder="Password"
+            placeholderTextColor="#9CA3AF"
             value={password}
             onChangeText={setPassword} 
             secureTextEntry={
@@ -68,6 +101,7 @@ const LoginCard = () => {
                   ? true
                   : false
             }
+            textContentType="password"
             autoCapitalize="none"
             autoCorrect={false} />
             <TouchableOpacity style={styles.visibleIconWrapper} onPress={() => setSecure(!secure)}>
@@ -89,7 +123,7 @@ const LoginCard = () => {
           </TouchableOpacity>
           <View style={styles.signUpTextContainer}>
             <Text style={styles.noAccountText}>Don't have an account?</Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push('/(auth)/signup')}>
               <Text style={styles.signupText}>Sign Up</Text>
             </TouchableOpacity>
           </View>

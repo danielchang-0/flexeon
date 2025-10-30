@@ -1,8 +1,7 @@
 import LoginCard from '@/components/login_card'
 import { spacing } from '@/constants/dimensions'
-import { images } from '@/constants/images'
 import React from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 
 const LoginForm = () => {
     return(
@@ -10,7 +9,6 @@ const LoginForm = () => {
         <View style={styles.container}>
             <View style={styles.topSection}>
                 <View style={styles.logo_container}>
-                    <Image source={images.logo} style={styles.logo} />
                 </View>
                 <View>
                     <Text style={styles.title}>Sign in to your Account</Text>

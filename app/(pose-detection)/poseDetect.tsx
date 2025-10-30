@@ -1,13 +1,10 @@
-import CameraViewScreen from '@/modules/poseDetect/components/camera-view'
+import usePoseDetection from '@/modules/poseDetect/components/pose-detection'
 import TimerRepDisplay from '@/modules/poseDetect/components/timer-rep-display'
-import useSocketPoseDetect from '@/modules/poseDetect/components/useSocketPoseDetect'
 import React, { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 const poseDetect = () => {
-    // Configure your Python Socket.IO server URL (replace with your LAN IP/port)
-    const { frameProcessor: socketFrameProcessor } = useSocketPoseDetect({ serverUrl: 'http://10.135.208.167:5000'})
-
+    const { processFrame, poseData, isModelLoaded } = usePoseDetection();
     const [isCorrect, setIsCorrect] = useState(false);
     const [angle, setAngle] = useState<number | null>(null);
 
@@ -18,7 +15,6 @@ const poseDetect = () => {
 
     return(
         <View style={styles.screen}>
-            <CameraViewScreen frameProcessor={socketFrameProcessor}/>
             <View style={styles.timerOverlay}>
                 <TimerRepDisplay initialTime={5} initialReps={10}></TimerRepDisplay>
             </View>
