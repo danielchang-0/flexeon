@@ -6,74 +6,85 @@ interface TimerDisplayProps {
   initialTime: number;
   initialReps?: number;
   onCycleComplete?: (newRepCount: number) => void;
-  // isCorrect is no longer required for starting the timer; preserved for compatibility
-  isCorrect?: boolean;
+  isActive?: boolean; // controls start/pause
 }
+
 const TimerRepDisplay: React.FC<TimerDisplayProps> = ({
   initialTime,
   initialReps = 0,
   onCycleComplete,
-  isCorrect
+  isActive = true,
 }) => {
-  const [timeLeft, setTimeLeft] = useState(initialTime)
-  const [repsLeft, setRepsLeft] = useState(initialReps)
-  const [running, setRunning] = useState(true);
-  const [pausedTime, setPausedTime] = useState<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState(initialTime);
+  const [repsLeft, setRepsLeft] = useState(initialReps);
   const animationProgress = useRef(new Animated.Value(0)).current;
   const timerRef = useRef<number | null>(null);
-   const clearTimer = () => {
+
+  const clearTimer = () => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
   };
+
   const startAnimation = (duration?: number) => {
-      animationProgress.setValue(0);
-      Animated.timing(animationProgress, {
+    // @ts-expect-error stopAnimation exists at runtime
+    animationProgress.stopAnimation?.();
+    animationProgress.setValue(0);
+    Animated.timing(animationProgress, {
       toValue: 1,
-      duration: duration ?? initialTime * 1000,
+      duration: duration ?? timeLeft * 1000,
       easing: Easing.linear,
       useNativeDriver: false,
-  }).start();
-};
-const startTimer = () => {
+    }).start();
+  };
+
+  const startTimer = () => {
     clearTimer();
     timerRef.current = setTimeout(() => setTimeLeft(t => t - 1), 1000);
   };
-  // Start immediately on mount regardless of pose correctness
+
+  // Respond to active state changes
   useEffect(() => {
-    startAnimation();
+    if (!isActive) {
+      clearTimer();
+      // @ts-expect-error stopAnimation exists at runtime
+      animationProgress.stopAnimation?.();
+      return;
+    }
+    startAnimation(timeLeft * 1000);
     startTimer();
     return () => clearTimer();
-  }, []);
+  }, [isActive]);
 
   useEffect(() => {
-    if (!running) return;
+    if (!isActive) return;
 
     if (timeLeft > 0) {
       startTimer();
-    } else{
+    } else {
       const newRepCount = repsLeft - 1;
       setRepsLeft(newRepCount);
+      onCycleComplete?.(newRepCount);
       setTimeLeft(initialTime);
-      startAnimation()
+      startAnimation(initialTime * 1000);
     }
-  } , [timeLeft, running]);
-  return(
+  }, [timeLeft, isActive]);
+
+  return (
     <View style={styles.overlayContainer}>
       <TimerUi timeLeft={timeLeft} reps={repsLeft} progress={animationProgress} />
     </View>
-  )
-}
+  );
+};
 
 export default TimerRepDisplay;
 
 const styles = StyleSheet.create({
   overlayContainer: {
-    backgroundColor: '#000',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
   },
 });
-

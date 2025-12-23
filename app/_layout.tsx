@@ -17,13 +17,6 @@ export default function RootLayout() {
   useEffect(() => {
     if (__DEV__) {
       LogBox.ignoreAllLogs(true);
-      // Quiet common console noise during demos
-      // eslint-disable-next-line no-console
-      console.log = () => {};
-      // eslint-disable-next-line no-console
-      console.warn = () => {};
-      // eslint-disable-next-line no-console
-      console.error = () => {};
     }
   }, []);
 
@@ -33,7 +26,6 @@ export default function RootLayout() {
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(home)" options={{ headerShown: false }} />
         <Stack.Screen name="(pose-detection)" options={{ headerShown: false }} /> 
-        <Stack.Screen name="(exercise)" options={{ headerShown: false }} /> 
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>
       <StatusBar style="auto" />

@@ -31,10 +31,16 @@ export default function usePoseDetection() {
     console.log(msg);
   }, []);
 
+  let warnedNoModel = false;
   // Create JS-bridge functions to call from the Worklet
   const logOnJS = Worklets.createRunOnJS(debugLog);
   const reportOnJS = Worklets.createRunOnJS(reportError);
   const setPoseOnJS = Worklets.createRunOnJS(setPoseData);
+
+  // Log model state transitions so we know if TFLite is loading
+  useEffect(() => {
+    console.log(`[PoseDetection] tflite state=${tflite.state}`);
+  }, [tflite.state]);
 
   useEffect(() => {
     if (tflite.state === 'loaded' && tflite.model) {
@@ -66,7 +72,13 @@ export default function usePoseDetection() {
     (frame: any) => {
       'worklet';
 
-      if (model == null) return;
+      if (model == null) {
+        if (!warnedNoModel) {
+          logOnJS('frame processor: model not ready yet');
+          warnedNoModel = true;
+        }
+        return;
+      }
 
       try {
         if (!didLogStart) {
