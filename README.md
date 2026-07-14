@@ -1,50 +1,52 @@
-# Welcome to your Expo app 👋
+# Flexeon
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**AI-powered home physical therapy — real-time form feedback, no clinic required.**
 
-## Get started
+🏆 **Winner, 2025 Congressional App Challenge** (NV-04, Rep. Steven Horsford) · [Announcement](https://www.congressionalappchallenge.us/25-nv04/)
+📺 [Demo video](https://www.youtube.com/watch?v=H99cptumVGw)
 
-1. Install dependencies
+![Flexeon demo](demo.gif)
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+## Why we built it
 
-   ```bash
-   npx expo start
-   ```
+A teammate's grandmother broke her wrist and was prescribed physical therapy twice a week for six weeks. Long commutes and limited mobility meant she missed most of her appointments — and when she tried the exercises at home, alone, she did them wrong.
 
-In the output, you'll find options to open the app in a
+1 in 2 adults needs physical therapy at some point. Most insurance plans cover only 20–60 sessions a year, leaving the elderly and uninsured to recover on their own, with no feedback.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Flexeon gives them that feedback.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## What it does
 
-## Get a fresh project
+Point your phone at yourself and start an exercise. Flexeon tracks your body in real time and tells you whether you're doing it right.
 
-When you're ready, run:
+- **Live pose tracking** — full-body skeleton overlay rendered on the camera feed
+- **Form correction** — joint angles are compared against target ranges for each exercise, with on-screen cues when you're out of range
+- **Rep counting** — automatic, based on movement through the target range
+- **Fully on-device** — video never leaves the phone
+
+## How it works
+
+Camera frames are captured with **react-native-vision-camera** and downscaled in a frame processor (`vision-camera-resize-plugin`), then run through a **MoveNet** pose-estimation model via **TensorFlow Lite** (`react-native-fast-tflite`).
+
+Inference runs inside a **worklet** on a separate thread, so the camera preview stays smooth while the model executes on every frame. The resulting keypoints are converted into joint angles, which drive the form feedback, rep counting, and skeleton overlay.
+
+**Stack:** React Native (Expo SDK 54) · TypeScript · VisionCamera · TensorFlow Lite / MoveNet · Worklets · Firebase Auth · Socket.IO
+
+## Running it
+
+Flexeon needs a **development build** — the native ML modules (VisionCamera, fast-tflite) don't run in Expo Go.
 
 ```bash
-npm run reset-project
+npm install
+npx expo run:android      # or: npx expo run:ios
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Requires a physical device with a camera. Grant camera permission on first launch.
 
-## Learn more
+## Team
 
-To learn more about developing your project with Expo, look at the following resources:
+Built with Elijah Ladot and Xuanzhe Wang.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+**My role:** I built most of the app — the VisionCamera → TFLite inference pipeline, the pose-angle feedback and rep-counting logic, and the UI.
